@@ -1,4 +1,4 @@
-#include "py_common.h"
+#include "../python/py_common.h"
 #include <zx.h>
 
 static void append(Value rows, Value item) {
