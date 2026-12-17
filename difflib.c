@@ -415,7 +415,7 @@ static Value close_matches(Value context, Value args) {
         candidates = py_require_arg(args, n, 1, kw, "possibilities");
   Value count = py_arg(args, n, 2, kw, "n", zx(3)),
         threshold = py_arg(args, n, 3, kw, "cutoff", zx(0.6));
-  if (!zxv_is_number(count) || !zxv_is_number(threshold)) {
+  if (!zxv_is_number(count) || !py_is_real(threshold)) {
     py_throw("TypeError", "expected numeric limits");
   }
   double limit = zx_number(count), cutoff = zx_number(threshold);
