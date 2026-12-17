@@ -4,7 +4,7 @@
   "license": "BSD-3-Clause",
   "description": "Python interfaces for difflib.",
   "dependencies": {
-    "ziran/python": "b5035bb9c375fb352f2439867848f6eb351149a2"
+    "ziran/python": "c8a97ecd76e4325de05bf7be60da6ff0c67505b2"
   },
   "entries": {
     "difflib": {
