@@ -1,4 +1,5 @@
 #include "../python/py_common.h"
+#include "../python/py_text.h"
 #include <zx.h>
 
 static void append(Value rows, Value item) {
@@ -9,9 +10,33 @@ static int at(Value row, int i) {
   return (int)zx_number(zx_get(row, i));
 }
 
+/* The object key of a sequence element. Elements that a Python dict treats as
+ * one key share it: True, 1 and 1.0 alike, and 0.0 with -0.0. Each tuple item
+ * key carries its length, so different tuples never share a key. */
 static Value key(Value item) {
-  /* Keep numeric and string elements distinct even in a ZX object. */
-  return zx_join(zxv_typeof(item), ":", item);
+  if (zxv_is_string(item)) {
+    return zx_join("s:", item);
+  }
+  if (py_is_real(item)) {
+    double x = zx_number(item);
+    return zx_join("n:", py_number_repr(zx(x == floor(x) ? x + 0.0 : x)));
+  }
+  if (py_absent(item)) {
+    return zx("none");
+  }
+  if (zxv_is_array(item)) {
+    Value parts = zx_list("t:");
+    for (int i = 0; i < zx_length(item); i++) {
+      Value part = key(zx_get(item, i));
+      zxv_append(parts, py_number_repr(zx(zx_length(part))));
+      zxv_append(parts, zx(":"));
+      zxv_append(parts, part);
+    }
+    return zxv_join_items(parts, zx(""));
+  }
+  py_throw_val("TypeError",
+               zx_join("unsupported sequence element type: ", py_type_name(item)));
+  return zx_undefined();
 }
 
 static void set_b(Value state, Value sequence) {
@@ -104,7 +129,7 @@ static Value blocks(Value state) {
   /* Stack entries are either a four-bound search interval or a finished
    * match. Visit the left interval first so adjacent runs can be coalesced. */
   while (zx_length(stack)) {
-    Value range = zx_method(stack, "pop");
+    Value range = py_list_pop(stack);
     if (zx_length(range) == 3) {
       int last = (int)zx_length(result) - 1;
       if (last >= 0) {
@@ -420,12 +445,13 @@ static Value close_matches(Value context, Value args) {
   }
   double limit = zx_number(count), cutoff = zx_number(threshold);
   if (!(limit > 0)) {
-    zxv_throw(
-        zx_props("kind", "ValueError", "message", zx_join("n must be > 0: ", count)));
+    zxv_throw(zx_props("kind", "ValueError", "message",
+                       zx_join("n must be > 0: ", py_number_repr(count))));
   }
   if (!(cutoff >= 0 && cutoff <= 1)) {
-    zxv_throw(zx_props("kind", "ValueError", "message",
-                       zx_join("cutoff must be in [0.0, 1.0]: ", threshold)));
+    zxv_throw(
+        zx_props("kind", "ValueError", "message",
+                 zx_join("cutoff must be in [0.0, 1.0]: ", py_number_repr(threshold))));
   }
   if (floor(limit) != limit) {
     py_throw("TypeError", "n must be an integer");
