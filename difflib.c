@@ -1,4 +1,4 @@
-#include "../python/py_common.h"
+#include "../python/py_equal.h"
 #include "../python/py_text.h"
 #include <zx.h>
 
@@ -103,14 +103,14 @@ static Value longest(Value state, int lo, int hi, int left, int right) {
   /* Popular elements may extend a match. Junk can only be included after
    * the non-junk interval has been expanded in both directions. */
   for (int pass = 0; pass < 2; pass++) {
-    while (x > lo && y > left && zx_equal(zx_get(a, x - 1), zx_get(b, y - 1)) &&
+    while (x > lo && y > left && py_equal(zx_get(a, x - 1), zx_get(b, y - 1)) &&
            !!zx_truth(zx_get(junk, key(zx_get(b, y - 1)))) == pass) {
       x--;
       y--;
       n++;
     }
     while (x + n < hi && y + n < right &&
-           zx_equal(zx_get(a, x + n), zx_get(b, y + n)) &&
+           py_equal(zx_get(a, x + n), zx_get(b, y + n)) &&
            !!zx_truth(zx_get(junk, key(zx_get(b, y + n)))) == pass) {
       n++;
     }
